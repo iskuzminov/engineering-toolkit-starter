@@ -18,6 +18,7 @@ python -m toolkit.cli update research --target ../my-research --dry-run
 python -m toolkit.cli update research --target ../my-research
 python -m toolkit.cli rollback --target ../my-research
 python -m toolkit.cli status --target ../my-research
+python -m toolkit.cli package research --output dist
 python -m unittest discover -s tests -v
 ```
 
@@ -47,6 +48,9 @@ my-research/
 - Re-running install/bootstrap/update is idempotent; changed managed files are never overwritten automatically.
 - User content in `workspace/` is never modified by the installer, and `.obsidian` is not created during `install`.
 - `--dry-run` never creates target files.
+- `package` builds a deterministic portable zip (`dist/<profile>-v<version>.zip`) plus a sha256sum-compatible `.sha256` sidecar. The archive mirrors the source layout and adds a `release.json` manifest with per-file hashes.
+- `install`, `bootstrap` and `update` accept `--release <zip|dir|https-url> [--sha256 <hash>]`: a local zip or extracted directory is used directly, and an HTTPS URL is downloaded and verified against `--sha256` or the companion `<url>.sha256` file. Archives are extracted to the content-addressed cache (`<cache>/releases/<sha256>/`), validated against `release.json`, and unsafe entries (absolute paths, `..`, backslashes, symlinks) are rejected.
+- `.github/workflows/release.yml` runs tests, packages the profile and publishes the zip/sidecar to GitHub Releases on `v*` tags (or manual dispatch).
 
 ## Obsidian Preset v1
 | Purpose | Choice |
@@ -65,4 +69,5 @@ The four font families and their OFL licenses are vendored in the repository und
 - **Bootstrap MVP v0.1.0:** implemented and verified.
 - **Research Bootstrap v0.2:** implemented and verified — Obsidian environment detection, `toolkits/research/config/obsidian.yaml`, vendored fonts, pinned theme/plugin releases, safe `.obsidian/` configuration, preservation of user changes, `--dry-run`, `--install-fonts`, result report and tests for clean/repeated initialization.
 - **Research Update Engine v0.3:** implemented and verified — manifest version tracking, hash-based preview (create/replace/unchanged/conflict/orphan), explicit conflict resolution (`--resolve keep|overwrite`), backups under `.toolkit/backups/<id>/`, rollback with post-update edit protection (`--force`) and tests for preview/apply/conflict/keep/overwrite/orphan/rollback.
-- **Next:** independent ZIP releases via GitHub Releases for Research/Architecture/Development, research workflows (knowledge base, books/PDF import, monitoring) and Architecture/Development profiles.
+- **Research Release Pipeline v0.4:** implemented and verified — deterministic self-contained profile ZIP (`package`) with sha256 sidecar, standalone `install`/`bootstrap`/`update` from release (`--release` local zip/dir/HTTPS URL, `--sha256`, `release.json` verification, safe extraction, content-addressed cache), GitHub Release workflow, tests; manifest/profile version bumped to `0.4.0`.
+- **Next:** publish a `v0.4.0` GitHub Release, research workflows (knowledge base, books/PDF import, monitoring) and Architecture/Development profiles with per-profile releases.

@@ -53,8 +53,9 @@ def safe_destination(target: Path, rel: str) -> Path:
     return cur
 
 
-def load_obsidian_config(profile: str, config_path: Optional[Path] = None) -> dict:
-    path = config_path or (ROOT / 'toolkits' / profile / 'config' / 'obsidian.yaml')
+def load_obsidian_config(profile: str, config_path: Optional[Path] = None, root: Optional[Path] = None) -> dict:
+    base = Path(root).expanduser().resolve() if root is not None else ROOT
+    path = config_path or (base / 'toolkits' / profile / 'config' / 'obsidian.yaml')
     if not path.is_file():
         raise BootstrapError(f'Obsidian config not found: {path}')
     config = yaml.safe_load(path.read_text(encoding='utf-8'))
@@ -277,9 +278,9 @@ def _font_ttf_entry(font: dict) -> dict:
     raise BootstrapError(f'Font {font.get("id")!r} is missing file for {font.get("filename")!r}')
 
 
-def _read_vendored_file(value: str, expected_sha: str) -> bytes:
+def _read_vendored_file(value: str, expected_sha: str, root: Optional[Path] = None) -> bytes:
     rel = relative_path(value)
-    src = ROOT / rel
+    src = (Path(root).expanduser().resolve() if root is not None else ROOT) / rel
     if src.is_symlink() or not src.is_file():
         raise BootstrapError(f'Vendored asset not found or not a regular file: {value}')
     data = src.read_bytes()
@@ -289,7 +290,7 @@ def _read_vendored_file(value: str, expected_sha: str) -> bytes:
     return data
 
 
-def _collect_desired(config: dict) -> list[dict]:
+def _collect_desired(config: dict, root: Optional[Path] = None) -> list[dict]:
     vault_rel = relative_path(config['vault'])
     entries: list[dict] = []
     seen: set[str] = set()
@@ -310,7 +311,7 @@ def _collect_desired(config: dict) -> list[dict]:
     def add_file(f: dict, kind: str) -> None:
         content = None
         if f.get('file'):
-            content = _read_vendored_file(f['file'], f['sha256'])
+            content = _read_vendored_file(f['file'], f['sha256'], root=root)
         add(f['path'], f['sha256'], content=content, url=f.get('url'), kind=kind)
 
     theme = config.get('theme')
@@ -545,11 +546,12 @@ def plan_bootstrap(
     font_dirs: Optional[list[Path]] = None,
     install_font_dir: Optional[Path] = None,
     obsidian_candidates: Optional[list[Path]] = None,
+    root: Optional[Path] = None,
 ):
     vault_rel = relative_path(config['vault'])
     vault_dir = target / vault_rel
     environment = detect_environment(target, vault_dir, obsidian_candidates)
-    entries = _collect_desired(config)
+    entries = _collect_desired(config, root=root)
     old_obs = state.get('obsidian', {}) if isinstance(state.get('obsidian'), dict) else {}
     old_files = old_obs.get('files', {}) if isinstance(old_obs.get('files'), dict) else {}
 
@@ -653,6 +655,7 @@ def bootstrap(
     cache_dir: Optional[Path] = None,
     *,
     config_path: Optional[Path] = None,
+    root: Optional[Path] = None,
     font_dirs: Optional[list[Path]] = None,
     install_font_dir: Optional[Path] = None,
     obsidian_candidates: Optional[list[Path]] = None,
@@ -661,13 +664,13 @@ def bootstrap(
     state = read_state(target)
     if not state or state.get('toolkit', {}).get('id') != profile:
         raise BootstrapError('Target is not an installed research workspace; run install first')
-    config = load_obsidian_config(profile, config_path)
+    config = load_obsidian_config(profile, config_path, root=root)
     cache = Path(cache_dir).expanduser().resolve() if cache_dir is not None else default_cache_dir()
     plan = plan_bootstrap(
         target, config, state, cache,
         install_fonts=install_fonts, dry_run=dry_run,
         font_dirs=font_dirs, install_font_dir=install_font_dir,
-        obsidian_candidates=obsidian_candidates,
+        obsidian_candidates=obsidian_candidates, root=root,
     )
     _print_environment(plan['environment'])
     for op, path, detail in plan['actions']:

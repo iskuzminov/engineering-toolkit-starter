@@ -24,7 +24,7 @@ def run(fn, *args, **kwargs):
     return code, out.getvalue(), err.getvalue()
 
 
-def make_fake_root(base: Path, *, version='0.4.0', agents=None, new_file=None, only_agents=False) -> Path:
+def make_fake_root(base: Path, *, version='0.9.0', agents=None, new_file=None, only_agents=False) -> Path:
     root = base / 'toolkit-src'
     manifest = yaml.safe_load((REPO / 'toolkits/research/manifest.yaml').read_text(encoding='utf-8'))
     manifest['toolkit']['version'] = version
@@ -61,6 +61,7 @@ class UpdateEngineTests(unittest.TestCase):
         code, _, err = run(install, 'research', self.target, False)
         self.assertEqual(code, 0, err)
         self.original_agents = (REPO / 'adapters/opencode/research/AGENTS.md').read_bytes()
+        self.installed_version = read_state(self.target)['toolkit']['version']
 
     def test_update_up_to_date(self):
         state_before = (self.target / '.toolkit/state.json').read_bytes()
@@ -76,7 +77,7 @@ class UpdateEngineTests(unittest.TestCase):
 
         code, out, err = run(update, 'research', self.target, dry_run=True, root=root)
         self.assertEqual(code, 0, err)
-        self.assertIn('version   0.3.0 -> 0.4.0', out)
+        self.assertIn(f'version   {self.installed_version} -> 0.9.0', out)
         self.assertIn('replace   AGENTS.md', out)
         self.assertIn('create    NEW.md', out)
         self.assertIn('Dry run: no changes made', out)
@@ -91,15 +92,15 @@ class UpdateEngineTests(unittest.TestCase):
         self.assertEqual((self.target / 'AGENTS.md').read_bytes(), b'new agents v2\n')
         self.assertEqual((self.target / 'NEW.md').read_bytes(), b'brand new\n')
         state = read_state(self.target)
-        self.assertEqual(state['toolkit']['version'], '0.4.0')
+        self.assertEqual(state['toolkit']['version'], '0.9.0')
         self.assertEqual(state['files']['AGENTS.md'], digest(b'new agents v2\n'))
         self.assertEqual(state['files']['NEW.md'], digest(b'brand new\n'))
 
         backups = list_backups(self.target)
         self.assertEqual(len(backups), 1)
         backup_dir, meta = backups[0]
-        self.assertEqual(meta['fromVersion'], '0.3.0')
-        self.assertEqual(meta['toVersion'], '0.4.0')
+        self.assertEqual(meta['fromVersion'], self.installed_version)
+        self.assertEqual(meta['toVersion'], '0.9.0')
         self.assertEqual(meta['state'], json.loads(state_before))
         entries = {e['path']: e for e in meta['entries']}
         self.assertTrue(entries['AGENTS.md']['existed'])

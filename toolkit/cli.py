@@ -1,4 +1,4 @@
-"""Safe, deterministic Research Toolkit installer, bootstrap and update CLI (v0.3)."""
+"""Safe, deterministic Research Toolkit installer, bootstrap, update and release CLI (v0.4)."""
 import argparse
 import json
 from pathlib import Path
@@ -15,25 +15,30 @@ def relative_path(value: str) -> Path:
     return p
 
 
-def load_manifest(profile: str) -> dict:
+def _source_root(root=None) -> Path:
+    return Path(root).expanduser().resolve() if root is not None else ROOT
+
+
+def load_manifest(profile: str, root=None) -> dict:
     if profile != 'research':
         raise ValueError('MVP supports only research')
-    path = ROOT / 'toolkits' / profile / 'manifest.yaml'
+    path = _source_root(root) / 'toolkits' / profile / 'manifest.yaml'
     manifest = yaml.safe_load(path.read_text(encoding='utf-8'))
     if manifest.get('schemaVersion') != '1' or manifest['toolkit']['id'] != profile:
         raise ValueError('Unsupported manifest')
     return manifest
 
 
-def plan(profile: str, target: Path):
-    manifest = load_manifest(profile)
+def plan(profile: str, target: Path, root=None):
+    source_root = _source_root(root)
+    manifest = load_manifest(profile, root=root)
     state = read_state(target)
     if state and state.get('toolkit', {}).get('id') != profile:
         raise ValueError('Different toolkit is already installed here')
     actions = []
     for entry in manifest['install']['managed']:
         src_rel, dst_rel = relative_path(entry['source']), relative_path(entry['target'])
-        src = ROOT / src_rel
+        src = source_root / src_rel
         dst = target / dst_rel
         if not src.is_file() or src.is_symlink():
             raise ValueError(f'Missing or unsafe source: {src_rel}')
@@ -59,11 +64,12 @@ def plan(profile: str, target: Path):
     dirs.append(relative_path(manifest['workspace']['root']))
     return manifest, state, actions, dirs
 
-def install(profile: str, target: Path, dry_run: bool):
+def install(profile: str, target: Path, dry_run: bool, *, root=None):
     target = target.expanduser().resolve()
-    if target == ROOT or ROOT in target.parents or target in ROOT.parents:
+    source_root = _source_root(root)
+    if target == source_root or source_root in target.parents or target in source_root.parents:
         raise ValueError('Target must be independent from toolkit source')
-    manifest, oldstate, actions, dirs = plan(profile, target)
+    manifest, oldstate, actions, dirs = plan(profile, target, root=root)
     for action, _, _, name, _ in actions:
         print(f'{action:9} {name}')
     for d in dirs:
@@ -90,14 +96,34 @@ def install(profile: str, target: Path, dry_run: bool):
     return 0
 
 
-def bootstrap_profile(profile: str, target: Path, dry_run: bool, install_fonts: bool = False, cache_dir=None) -> int:
+def _resolve_root(profile: str, release=None, cache_dir=None, sha256=None):
+    if not release:
+        return None
+    from .release import resolve_source
+    return resolve_source(release, profile, cache_dir=cache_dir, sha256=sha256)
+
+
+def bootstrap_profile(
+    profile: str, target: Path, dry_run: bool, install_fonts: bool = False, cache_dir=None,
+    release=None, sha256=None,
+) -> int:
     from .obsidian import bootstrap
-    return bootstrap(profile, target, dry_run=dry_run, install_fonts=install_fonts, cache_dir=cache_dir)
+    root = _resolve_root(profile, release, cache_dir, sha256)
+    return bootstrap(profile, target, dry_run=dry_run, install_fonts=install_fonts, cache_dir=cache_dir, root=root)
 
 
-def update_profile(profile: str, target: Path, dry_run: bool, resolve: str = 'abort') -> int:
+def update_profile(
+    profile: str, target: Path, dry_run: bool, resolve: str = 'abort',
+    release=None, sha256=None,
+) -> int:
     from .update import update
-    return update(profile, target, dry_run=dry_run, resolve=resolve)
+    root = _resolve_root(profile, release, None, sha256)
+    return update(profile, target, dry_run=dry_run, resolve=resolve, root=root)
+
+
+def package_profile(profile: str, output_dir: Path, dry_run: bool = False) -> int:
+    from .release import package
+    return package(profile, output_dir, dry_run=dry_run)
 
 
 def rollback_target(target: Path, backup_id=None, dry_run: bool = False, force: bool = False) -> int:
@@ -112,6 +138,8 @@ def main():
     p.add_argument('profile', choices=['research'])
     p.add_argument('--target', required=True, type=Path)
     p.add_argument('--dry-run', action='store_true')
+    p.add_argument('--release', default=None)
+    p.add_argument('--sha256', default=None)
     s = sub.add_parser('status')
     s.add_argument('--target', required=True, type=Path)
     b = sub.add_parser('bootstrap')
@@ -120,11 +148,19 @@ def main():
     b.add_argument('--dry-run', action='store_true')
     b.add_argument('--install-fonts', action='store_true')
     b.add_argument('--cache-dir', type=Path, default=None)
+    b.add_argument('--release', default=None)
+    b.add_argument('--sha256', default=None)
     u = sub.add_parser('update')
     u.add_argument('profile', choices=['research'])
     u.add_argument('--target', required=True, type=Path)
     u.add_argument('--dry-run', action='store_true')
     u.add_argument('--resolve', choices=['abort', 'keep', 'overwrite'], default='abort')
+    u.add_argument('--release', default=None)
+    u.add_argument('--sha256', default=None)
+    pk = sub.add_parser('package')
+    pk.add_argument('profile', choices=['research'])
+    pk.add_argument('--output', type=Path, default=Path('dist'))
+    pk.add_argument('--dry-run', action='store_true')
     r = sub.add_parser('rollback')
     r.add_argument('--target', required=True, type=Path)
     r.add_argument('--backup', default=None)
@@ -133,11 +169,20 @@ def main():
     args = parser.parse_args()
     try:
         if args.command == 'install':
-            return install(args.profile, args.target, args.dry_run)
+            root = _resolve_root(args.profile, args.release, None, args.sha256)
+            return install(args.profile, args.target, args.dry_run, root=root)
         if args.command == 'bootstrap':
-            return bootstrap_profile(args.profile, args.target, args.dry_run, args.install_fonts, args.cache_dir)
+            return bootstrap_profile(
+                args.profile, args.target, args.dry_run, args.install_fonts, args.cache_dir,
+                release=args.release, sha256=args.sha256,
+            )
         if args.command == 'update':
-            return update_profile(args.profile, args.target, args.dry_run, args.resolve)
+            return update_profile(
+                args.profile, args.target, args.dry_run, args.resolve,
+                release=args.release, sha256=args.sha256,
+            )
+        if args.command == 'package':
+            return package_profile(args.profile, args.output, args.dry_run)
         if args.command == 'rollback':
             return rollback_target(args.target, args.backup, args.dry_run, args.force)
         print(json.dumps(read_state(args.target.expanduser().resolve()), indent=2, ensure_ascii=False))
