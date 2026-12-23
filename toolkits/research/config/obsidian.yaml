@@ -1,0 +1,138 @@
+schemaVersion: "1"
+preset: minimal-v1
+vault: workspace
+
+appearance:
+  cssTheme: Minimal
+  interfaceFontFamily: Golos Text
+  textFontFamily: IBM Plex Sans
+  monospaceFontFamily: JetBrains Mono
+
+snippets:
+  - name: source-serif-headings
+    description: Use Source Serif 4 for headings (requires the prepared font installed in the OS).
+    css: |
+      body {
+        --font-interface-theme: "Golos Text", sans-serif;
+        --font-text-theme: "IBM Plex Sans", sans-serif;
+        --font-monospace-theme: "JetBrains Mono", monospace;
+        --h1-font: "Source Serif 4", Georgia, serif;
+        --h2-font: "Source Serif 4", Georgia, serif;
+        --h3-font: "Source Serif 4", Georgia, serif;
+        --h4-font: "Source Serif 4", Georgia, serif;
+        --h5-font: "Source Serif 4", Georgia, serif;
+        --h6-font: "Source Serif 4", Georgia, serif;
+      }
+
+theme:
+  name: Minimal
+  version: "9.1.4"
+  source: https://github.com/kepano/obsidian-minimal/releases/tag/9.1.4
+  files:
+    - path: workspace/.obsidian/themes/Minimal/manifest.json
+      url: https://github.com/kepano/obsidian-minimal/releases/download/9.1.4/manifest.json
+      sha256: 67a4ff8e848607644a3092bb5b016c934dba0672a3411143e314348ac6d4f7e7
+    - path: workspace/.obsidian/themes/Minimal/theme.css
+      url: https://github.com/kepano/obsidian-minimal/releases/download/9.1.4/theme.css
+      sha256: b63ef8a162529a06a945b51a4dacf73333b1d273660be26c86def455584996a8
+
+plugins:
+  - id: notebook-navigator
+    name: Notebook Navigator
+    version: "3.6.2"
+    source: https://github.com/johansan/notebook-navigator/releases/tag/3.6.2
+    min_app_version: "1.13.0"
+    files:
+      - path: workspace/.obsidian/plugins/notebook-navigator/main.js
+        url: https://github.com/johansan/notebook-navigator/releases/download/3.6.2/main.js
+        sha256: 01890eb232de32fd0a9de42fb4828981acd1521371f99a4261ad05d4b3806f55
+      - path: workspace/.obsidian/plugins/notebook-navigator/manifest.json
+        url: https://github.com/johansan/notebook-navigator/releases/download/3.6.2/manifest.json
+        sha256: a5a85b480fc5f878fea5306783faa848bb5beff24b563f603d42a4488328a871
+      - path: workspace/.obsidian/plugins/notebook-navigator/styles.css
+        url: https://github.com/johansan/notebook-navigator/releases/download/3.6.2/styles.css
+        sha256: aa5deec5f848e096a82a5f607a0afe5985aa8c771e4efbd06576bf17e281643b
+      - path: workspace/.obsidian/plugins/notebook-navigator/languages.json
+        url: https://github.com/johansan/notebook-navigator/releases/download/3.6.2/languages.json
+        sha256: 179f434948754d616258a9b3c5cc7c976d96e8c9b4aca1d256564919fdf97511
+  - id: obsidian-excalidraw-plugin
+    name: Excalidraw
+    version: "2.30.1"
+    source: https://github.com/zsviczian/obsidian-excalidraw-plugin/releases/tag/2.30.1
+    min_app_version: "1.8.7"
+    files:
+      - path: workspace/.obsidian/plugins/obsidian-excalidraw-plugin/main.js
+        url: https://github.com/zsviczian/obsidian-excalidraw-plugin/releases/download/2.30.1/main.js
+        sha256: bf0da4acf1f39a07c0edc5bbc809f941027304df55159a48ddc2c4dd5df6144e
+      - path: workspace/.obsidian/plugins/obsidian-excalidraw-plugin/manifest.json
+        url: https://github.com/zsviczian/obsidian-excalidraw-plugin/releases/download/2.30.1/manifest.json
+        sha256: e645ee0e8db698621a87f27c7b52f7e5b49751ee14406eb3dd307a961074d0ce
+      - path: workspace/.obsidian/plugins/obsidian-excalidraw-plugin/styles.css
+        url: https://github.com/zsviczian/obsidian-excalidraw-plugin/releases/download/2.30.1/styles.css
+        sha256: a4c675cce4b6ac3b1c3245f79fdf9b52921e074efeab32bd1f22eaa078539696
+
+fonts:
+  - id: golos-text
+    family: Golos Text
+    role: interface
+    filename: GolosText[wght].ttf
+    match_prefix: golostext
+    version: google/fonts@ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9
+    source: https://github.com/google/fonts/tree/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/golostext
+    license: SIL Open Font License 1.1
+    license_url: https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/golostext/OFL.txt
+    files:
+      - path: .toolkit/fonts/golos-text/GolosText[wght].ttf
+        file: toolkits/research/assets/fonts/golos-text/GolosText[wght].ttf
+        sha256: 7beaf350d662e9304e61f0781d90ff340ed013c04b2e56607a160db444be2a4c
+      - path: .toolkit/fonts/golos-text/OFL.txt
+        file: toolkits/research/assets/fonts/golos-text/OFL.txt
+        sha256: ff532f9e8789f09a9fdffc3c0954eedfb0a48be77b2e2eb90f5f82e4f347f50c
+  - id: ibm-plex-sans
+    family: IBM Plex Sans
+    role: text
+    filename: "IBMPlexSans[wdth,wght].ttf"
+    match_prefix: ibmplexsans
+    version: google/fonts@ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9
+    source: https://github.com/google/fonts/tree/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/ibmplexsans
+    license: SIL Open Font License 1.1
+    license_url: https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/ibmplexsans/OFL.txt
+    files:
+      - path: ".toolkit/fonts/ibm-plex-sans/IBMPlexSans[wdth,wght].ttf"
+        file: toolkits/research/assets/fonts/ibm-plex-sans/IBMPlexSans[wdth,wght].ttf
+        sha256: 3b031aa4216174205bd8471f88a49b91f093169e9e87bd5262242bc5967fe2e3
+      - path: .toolkit/fonts/ibm-plex-sans/OFL.txt
+        file: toolkits/research/assets/fonts/ibm-plex-sans/OFL.txt
+        sha256: 7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da
+  - id: jetbrains-mono
+    family: JetBrains Mono
+    role: monospace
+    filename: "JetBrainsMono[wght].ttf"
+    match_prefix: jetbrainsmono
+    version: google/fonts@ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9
+    source: https://github.com/google/fonts/tree/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/jetbrainsmono
+    license: SIL Open Font License 1.1
+    license_url: https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/jetbrainsmono/OFL.txt
+    files:
+      - path: ".toolkit/fonts/jetbrains-mono/JetBrainsMono[wght].ttf"
+        file: toolkits/research/assets/fonts/jetbrains-mono/JetBrainsMono[wght].ttf
+        sha256: 48715a42ec242c21e9f02692891e147d022299a52e48d5e413e1a942193ffeda
+      - path: .toolkit/fonts/jetbrains-mono/OFL.txt
+        file: toolkits/research/assets/fonts/jetbrains-mono/OFL.txt
+        sha256: b2fe5e8987594e9ffd1d2ca52a2f5d73eb8335243893c5d6254b5ad69269591d
+  - id: source-serif-4
+    family: Source Serif 4
+    role: headings
+    filename: "SourceSerif4[opsz,wght].ttf"
+    match_prefix: sourceserif4
+    version: google/fonts@ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9
+    source: https://github.com/google/fonts/tree/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/sourceserif4
+    license: SIL Open Font License 1.1
+    license_url: https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/sourceserif4/OFL.txt
+    files:
+      - path: ".toolkit/fonts/source-serif-4/SourceSerif4[opsz,wght].ttf"
+        file: toolkits/research/assets/fonts/source-serif-4/SourceSerif4[opsz,wght].ttf
+        sha256: 97b2d4da6e3cb494b5a1e66ae176914d852ccabef49e0c02c0df25f3e39aca0b
+      - path: .toolkit/fonts/source-serif-4/OFL.txt
+        file: toolkits/research/assets/fonts/source-serif-4/OFL.txt
+        sha256: 5f94c3fd3a23131a417ab5a0c8452de57e70c3cfb9f604d88241f7065ebf9fd9

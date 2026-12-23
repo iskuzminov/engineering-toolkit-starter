@@ -1,0 +1,26 @@
+# Repository Agent Guide
+
+## Commands
+Run from repo root (Python 3.10+, `pip install -r requirements.txt` for PyYAML):
+- Install profile: `python -m toolkit.cli install research --target ../my-research` (`--dry-run` to preview without writes)
+- Bootstrap Obsidian Vault: `python -m toolkit.cli bootstrap research --target ../my-research` (`--dry-run` to preview; optional `--install-fonts` installs verified fonts into the user font directory)
+- Inspect installed state: `python -m toolkit.cli status --target ../my-research`
+- All tests: `python -m unittest discover -s tests -v`
+- Single test: `python -m unittest tests.test_bootstrap.BootstrapTests.test_dry_run -v`
+- Bootstrap tests: `python -m unittest tests.test_bootstrap_obsidian -v`
+- No lint, typecheck, or formatter config exists; verification is the unittest suite.
+
+## Architecture and source of truth
+- `toolkit/cli.py` is the CLI entrypoint; `toolkit/__main__.py` delegates to `cli.main`, so both `python -m toolkit` and `python -m toolkit.cli` work. `toolkit/obsidian.py` contains Research Bootstrap v0.2 (environment detection, asset fetch/verification, safe Obsidian config merge/reporting).
+- `toolkits/research/manifest.yaml` defines the Research install profile: `schemaVersion: "1"`, toolkit id must match profile, `install.managed` maps repo source paths to relative target paths, and `workspace.directories` defines the vault skeleton. Only the `research` profile exists.
+- `toolkits/research/config/obsidian.yaml` is the Obsidian Preset v1 config (theme Minimal, Notebook Navigator, Excalidraw, four fonts, `source-serif-headings` snippet). Asset versions, URLs, target paths and SHA-256 checksums live there; do not hardcode asset URLs/hashes elsewhere. Font files and OFL licenses are vendored under `toolkits/research/assets/fonts/` and referenced via `file:` entries; if a vendored file changes, update its SHA-256 in the same config.
+- Every `install.managed.source` must be a regular file (not a symlink) in this repo; adding a managed file generally means adding both the source and its manifest entry. Non-managed files are ignored.
+- `adapters/opencode/research/` holds templates copied into installed workspaces (`AGENTS.md`, `.opencode/agents/researcher.md`, `.opencode/commands/study.md`). Do not treat `adapters/opencode/research/AGENTS.md` as contributor instructions for this repo, even if OpenCode loads it.
+
+## Installer and bootstrap invariants
+- `install` targets must be independent of this repo; absolute paths, `..`, and symlinks in managed source/destination paths are rejected. Installs are idempotent and SHA-256 hashes go to `<target>/.toolkit/state.json`.
+- `bootstrap` requires an installed Research workspace, detects OS/Obsidian/vault state, and never touches user knowledge in `workspace/`. It must not create `workspace/.obsidian` during `install`; only `bootstrap` configures `.obsidian/`.
+- Bootstrap is additive: existing user vault settings and files are compared before writing; user-modified managed assets/JSON settings produce conflicts, are preserved, and are reported rather than silently overwritten.
+- Asset downloads are content-addressed by SHA-256 and verified before use; cache location defaults per OS and can be overridden by `--cache-dir`/`TOOLKIT_CACHE_DIR`. Tests must not require network access (pre-populate cache or use local config/fixtures).
+- `--dry-run` must not create target files or mutate target state; it reports environment detection and the exact planned actions/conflicts.
+- Tests are isolated with temp directories and need no services/network. Preserve existing `tests/test_bootstrap.py` behavior while adding bootstrap coverage for clean/repeated init, conflict preservation, dry-run, config merge, checksum verification and font checks.

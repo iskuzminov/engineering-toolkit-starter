@@ -1,22 +1,19 @@
-"""Safe, deterministic Research Toolkit installer (MVP)."""
+"""Safe, deterministic Research Toolkit installer and bootstrap CLI (v0.2)."""
 import argparse
-import hashlib
 import json
 from pathlib import Path
 import sys
 import yaml
 
-ROOT = Path(__file__).resolve().parents[1]
-STATE_PATH = Path('.toolkit/state.json')
+from .common import ROOT, STATE_PATH, digest, read_state, write_state
 
-def digest(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
 
 def relative_path(value: str) -> Path:
     p = Path(value)
     if p.is_absolute() or not p.parts or '..' in p.parts or any(part == '.' for part in p.parts):
         raise ValueError(f'Unsafe relative path: {value}')
     return p
+
 
 def load_manifest(profile: str) -> dict:
     if profile != 'research':
@@ -27,11 +24,6 @@ def load_manifest(profile: str) -> dict:
         raise ValueError('Unsupported manifest')
     return manifest
 
-def read_state(target: Path) -> dict:
-    p = target / STATE_PATH
-    if not p.exists():
-        return {}
-    return json.loads(p.read_text(encoding='utf-8'))
 
 def plan(profile: str, target: Path):
     manifest = load_manifest(profile)
@@ -91,12 +83,17 @@ def install(profile: str, target: Path, dry_run: bool):
             dst.parent.mkdir(parents=True, exist_ok=True)
             dst.write_bytes(src.read_bytes())
         tracked[name] = newhash
-    state = {'schemaVersion': '1', 'toolkit': {'id': profile, 'version': manifest['toolkit']['version']}, 'files': tracked}
-    path = target / STATE_PATH
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(state, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+    state = dict(oldstate)
+    state.update({'schemaVersion': '1', 'toolkit': {'id': profile, 'version': manifest['toolkit']['version']}, 'files': tracked})
+    write_state(target, state)
     print('Installation complete')
     return 0
+
+
+def bootstrap_profile(profile: str, target: Path, dry_run: bool, install_fonts: bool = False, cache_dir=None) -> int:
+    from .obsidian import bootstrap
+    return bootstrap(profile, target, dry_run=dry_run, install_fonts=install_fonts, cache_dir=cache_dir)
+
 
 def main():
     parser = argparse.ArgumentParser(prog='python -m toolkit.cli')
@@ -107,10 +104,18 @@ def main():
     p.add_argument('--dry-run', action='store_true')
     s = sub.add_parser('status')
     s.add_argument('--target', required=True, type=Path)
+    b = sub.add_parser('bootstrap')
+    b.add_argument('profile', choices=['research'])
+    b.add_argument('--target', required=True, type=Path)
+    b.add_argument('--dry-run', action='store_true')
+    b.add_argument('--install-fonts', action='store_true')
+    b.add_argument('--cache-dir', type=Path, default=None)
     args = parser.parse_args()
     try:
         if args.command == 'install':
             return install(args.profile, args.target, args.dry_run)
+        if args.command == 'bootstrap':
+            return bootstrap_profile(args.profile, args.target, args.dry_run, args.install_fonts, args.cache_dir)
         print(json.dumps(read_state(args.target.expanduser().resolve()), indent=2, ensure_ascii=False))
         return 0
     except (ValueError, OSError, KeyError, yaml.YAMLError) as exc:
