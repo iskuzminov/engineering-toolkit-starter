@@ -1,4 +1,4 @@
-"""Safe, deterministic Research Toolkit installer and bootstrap CLI (v0.2)."""
+"""Safe, deterministic Research Toolkit installer, bootstrap and update CLI (v0.3)."""
 import argparse
 import json
 from pathlib import Path
@@ -95,6 +95,16 @@ def bootstrap_profile(profile: str, target: Path, dry_run: bool, install_fonts: 
     return bootstrap(profile, target, dry_run=dry_run, install_fonts=install_fonts, cache_dir=cache_dir)
 
 
+def update_profile(profile: str, target: Path, dry_run: bool, resolve: str = 'abort') -> int:
+    from .update import update
+    return update(profile, target, dry_run=dry_run, resolve=resolve)
+
+
+def rollback_target(target: Path, backup_id=None, dry_run: bool = False, force: bool = False) -> int:
+    from .update import rollback
+    return rollback(target, backup_id=backup_id, dry_run=dry_run, force=force)
+
+
 def main():
     parser = argparse.ArgumentParser(prog='python -m toolkit.cli')
     sub = parser.add_subparsers(dest='command', required=True)
@@ -110,12 +120,26 @@ def main():
     b.add_argument('--dry-run', action='store_true')
     b.add_argument('--install-fonts', action='store_true')
     b.add_argument('--cache-dir', type=Path, default=None)
+    u = sub.add_parser('update')
+    u.add_argument('profile', choices=['research'])
+    u.add_argument('--target', required=True, type=Path)
+    u.add_argument('--dry-run', action='store_true')
+    u.add_argument('--resolve', choices=['abort', 'keep', 'overwrite'], default='abort')
+    r = sub.add_parser('rollback')
+    r.add_argument('--target', required=True, type=Path)
+    r.add_argument('--backup', default=None)
+    r.add_argument('--dry-run', action='store_true')
+    r.add_argument('--force', action='store_true')
     args = parser.parse_args()
     try:
         if args.command == 'install':
             return install(args.profile, args.target, args.dry_run)
         if args.command == 'bootstrap':
             return bootstrap_profile(args.profile, args.target, args.dry_run, args.install_fonts, args.cache_dir)
+        if args.command == 'update':
+            return update_profile(args.profile, args.target, args.dry_run, args.resolve)
+        if args.command == 'rollback':
+            return rollback_target(args.target, args.backup, args.dry_run, args.force)
         print(json.dumps(read_state(args.target.expanduser().resolve()), indent=2, ensure_ascii=False))
         return 0
     except (ValueError, OSError, KeyError, yaml.YAMLError) as exc:

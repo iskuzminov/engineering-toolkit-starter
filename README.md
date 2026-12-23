@@ -14,6 +14,9 @@ python -m toolkit.cli install research --target ../my-research
 python -m toolkit.cli bootstrap research --target ../my-research --dry-run
 python -m toolkit.cli bootstrap research --target ../my-research
 python -m toolkit.cli bootstrap research --target ../my-research --install-fonts
+python -m toolkit.cli update research --target ../my-research --dry-run
+python -m toolkit.cli update research --target ../my-research
+python -m toolkit.cli rollback --target ../my-research
 python -m toolkit.cli status --target ../my-research
 python -m unittest discover -s tests -v
 ```
@@ -38,8 +41,10 @@ my-research/
 - The workspace is not a clone/submodule of this repo.
 - `install` copies the Research profile: agent instructions, `technical-research` skill, `/study` command and the Obsidian vault directory skeleton. It does not clone the toolkit repository or install Obsidian.
 - `bootstrap` configures the existing `workspace/` as an Obsidian Vault without touching user knowledge.
+- `update` upgrades an installed workspace to the manifest version: it previews create/replace/unchanged/conflict/orphan actions, aborts on user-modified managed files by default (`--resolve keep` keeps the user version and stops tracking it, `--resolve overwrite` backs it up and replaces it), writes a backup to `.toolkit/backups/<id>/` before any mutation and reports the backup id.
+- `rollback` restores the latest backup (or `--backup <id>`): previous file contents, removes files created by the update and restores the `.toolkit/state.json` snapshot; `--force` is required if a file was modified after the update. `--dry-run` previews without writes.
 - Managed files are tracked by SHA-256 in `.toolkit/state.json`.
-- Re-running install/bootstrap is idempotent; changed managed files are never overwritten automatically.
+- Re-running install/bootstrap/update is idempotent; changed managed files are never overwritten automatically.
 - User content in `workspace/` is never modified by the installer, and `.obsidian` is not created during `install`.
 - `--dry-run` never creates target files.
 
@@ -59,4 +64,5 @@ The four font families and their OFL licenses are vendored in the repository und
 ## Status and roadmap
 - **Bootstrap MVP v0.1.0:** implemented and verified.
 - **Research Bootstrap v0.2:** implemented and verified — Obsidian environment detection, `toolkits/research/config/obsidian.yaml`, vendored fonts, pinned theme/plugin releases, safe `.obsidian/` configuration, preservation of user changes, `--dry-run`, `--install-fonts`, result report and tests for clean/repeated initialization.
-- **Next:** update engine (versions, hashes, preview, conflict resolution, backups, rollback), independent ZIP releases via GitHub Releases for Research/Architecture/Development, research workflows (knowledge base, books/PDF import, monitoring) and Architecture/Development profiles.
+- **Research Update Engine v0.3:** implemented and verified — manifest version tracking, hash-based preview (create/replace/unchanged/conflict/orphan), explicit conflict resolution (`--resolve keep|overwrite`), backups under `.toolkit/backups/<id>/`, rollback with post-update edit protection (`--force`) and tests for preview/apply/conflict/keep/overwrite/orphan/rollback.
+- **Next:** independent ZIP releases via GitHub Releases for Research/Architecture/Development, research workflows (knowledge base, books/PDF import, monitoring) and Architecture/Development profiles.
