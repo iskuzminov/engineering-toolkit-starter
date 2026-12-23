@@ -62,18 +62,31 @@ def plan(profile: str, target: Path, root=None):
         actions.append((action, src, dst, dst_rel.as_posix(), newhash))
     dirs = [relative_path(manifest['workspace']['root']) / relative_path(d) for d in manifest['workspace']['directories']]
     dirs.append(relative_path(manifest['workspace']['root']))
-    return manifest, state, actions, dirs
+    seeds = []
+    for entry in manifest['workspace'].get('seed', []):
+        src_rel, dst_rel = relative_path(entry['source']), relative_path(entry['target'])
+        src = source_root / src_rel
+        if not src.is_file() or src.is_symlink():
+            raise ValueError(f'Missing or unsafe seed source: {src_rel}')
+        seeds.append((src, target / dst_rel, dst_rel.as_posix()))
+    return manifest, state, actions, dirs, seeds
 
 def install(profile: str, target: Path, dry_run: bool, *, root=None):
     target = target.expanduser().resolve()
     source_root = _source_root(root)
     if target == source_root or source_root in target.parents or target in source_root.parents:
         raise ValueError('Target must be independent from toolkit source')
-    manifest, oldstate, actions, dirs = plan(profile, target, root=root)
+    manifest, oldstate, actions, dirs, seeds = plan(profile, target, root=root)
     for action, _, _, name, _ in actions:
         print(f'{action:9} {name}')
     for d in dirs:
         print(f'ensure-dir {d.as_posix()}')
+    for src, dst, name in seeds:
+        if dst.exists() or dst.is_symlink():
+            continue
+        if any(p.is_symlink() for p in [dst, *list(dst.parents)[:len(Path(name).parts)]]):
+            raise ValueError(f'Symlink in destination: {name}')
+        print(f'seed      {name}')
     if any(a[0] == 'conflict' for a in actions):
         print('Conflicts detected. No files were written.', file=sys.stderr)
         return 2
@@ -83,6 +96,10 @@ def install(profile: str, target: Path, dry_run: bool, *, root=None):
     target.mkdir(parents=True, exist_ok=True)
     for d in dirs:
         (target / d).mkdir(parents=True, exist_ok=True)
+    for src, dst, name in seeds:
+        if not dst.exists() and not dst.is_symlink():
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_bytes(src.read_bytes())
     tracked = dict(oldstate.get('files', {}))
     for action, src, dst, name, newhash in actions:
         if action in ('create', 'replace'):

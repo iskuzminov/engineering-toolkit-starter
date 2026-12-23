@@ -77,6 +77,8 @@ def collect_release_files(profile: str, root: Optional[Path] = None) -> tuple[di
     add(manifest_rel)
     for entry in manifest.get('install', {}).get('managed', []):
         add(entry['source'])
+    for entry in manifest.get('workspace', {}).get('seed', []):
+        add(entry['source'])
     config_rel = f'toolkits/{profile}/config/obsidian.yaml'
     config_path = source_root / relative_path(config_rel)
     if config_path.is_file():

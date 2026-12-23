@@ -1,7 +1,7 @@
 schemaVersion: "1"
 toolkit:
   id: research
-  version: 0.4.0
+  version: 0.5.0
   name: Research Toolkit
 compatibility:
   python: ">=3.10"
@@ -14,6 +14,14 @@ workspace:
     - Articles
     - Research
     - Attachments
+    - Attachments/Books
+    - Tools
+    - Sources
+  seed:
+    - source: toolkits/research/skills/research-workflow/templates/Interests.md
+      target: workspace/Interests.md
+    - source: toolkits/research/skills/research-workflow/templates/Inbox.md
+      target: workspace/Inbox.md
 install:
   managed:
     - source: adapters/opencode/research/AGENTS.md
@@ -22,5 +30,33 @@ install:
       target: .opencode/agents/researcher.md
     - source: toolkits/research/skills/technical-research/SKILL.md
       target: .agents/skills/technical-research/SKILL.md
+    - source: toolkits/research/skills/research-workflow/SKILL.md
+      target: .agents/skills/research-workflow/SKILL.md
+    - source: toolkits/research/skills/research-workflow/templates/Interests.md
+      target: .agents/skills/research-workflow/templates/Interests.md
+    - source: toolkits/research/skills/research-workflow/templates/Inbox.md
+      target: .agents/skills/research-workflow/templates/Inbox.md
+    - source: toolkits/research/skills/research-workflow/templates/Article.md
+      target: .agents/skills/research-workflow/templates/Article.md
+    - source: toolkits/research/skills/research-workflow/templates/Book.md
+      target: .agents/skills/research-workflow/templates/Book.md
+    - source: toolkits/research/skills/research-workflow/templates/Tool.md
+      target: .agents/skills/research-workflow/templates/Tool.md
+    - source: toolkits/research/skills/research-workflow/templates/Research.md
+      target: .agents/skills/research-workflow/templates/Research.md
+    - source: toolkits/research/skills/research-workflow/templates/Source.md
+      target: .agents/skills/research-workflow/templates/Source.md
     - source: adapters/opencode/research/.opencode/commands/study.md
       target: .opencode/commands/study.md
+    - source: adapters/opencode/research/.opencode/commands/triage.md
+      target: .opencode/commands/triage.md
+    - source: adapters/opencode/research/.opencode/commands/article.md
+      target: .opencode/commands/article.md
+    - source: adapters/opencode/research/.opencode/commands/book.md
+      target: .opencode/commands/book.md
+    - source: adapters/opencode/research/.opencode/commands/tool.md
+      target: .opencode/commands/tool.md
+    - source: adapters/opencode/research/.opencode/commands/source.md
+      target: .opencode/commands/source.md
+    - source: adapters/opencode/research/.opencode/commands/review.md
+      target: .opencode/commands/review.md

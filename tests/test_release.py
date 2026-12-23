@@ -40,18 +40,18 @@ class ReleaseTests(unittest.TestCase):
     def test_package_is_deterministic_and_self_contained(self):
         out1, _ = self.package('dist1')
         out2, _ = self.package('dist2')
-        zip1 = out1 / 'research-v0.4.0.zip'
-        zip2 = out2 / 'research-v0.4.0.zip'
+        zip1 = out1 / 'research-v0.5.0.zip'
+        zip2 = out2 / 'research-v0.5.0.zip'
         self.assertEqual(zip1.read_bytes(), zip2.read_bytes())
         sha1 = hashlib.sha256(zip1.read_bytes()).hexdigest()
-        sidecar = (out1 / 'research-v0.4.0.zip.sha256').read_text(encoding='utf-8')
-        self.assertEqual(sidecar, f'{sha1}  research-v0.4.0.zip\n')
+        sidecar = (out1 / 'research-v0.5.0.zip.sha256').read_text(encoding='utf-8')
+        self.assertEqual(sidecar, f'{sha1}  research-v0.5.0.zip\n')
 
         with zipfile.ZipFile(zip1) as archive:
             names = set(archive.namelist())
             meta = json.loads(archive.read('release.json'))
             self.assertEqual(meta['profile'], 'research')
-            self.assertEqual(meta['version'], '0.4.0')
+            self.assertEqual(meta['version'], '0.5.0')
             for rel, expected in meta['files'].items():
                 self.assertIn(rel, names)
                 self.assertEqual(hashlib.sha256(archive.read(rel)).hexdigest(), expected)
@@ -59,7 +59,12 @@ class ReleaseTests(unittest.TestCase):
             'toolkits/research/manifest.yaml',
             'toolkits/research/config/obsidian.yaml',
             'toolkits/research/skills/technical-research/SKILL.md',
+            'toolkits/research/skills/research-workflow/SKILL.md',
+            'toolkits/research/skills/research-workflow/templates/Interests.md',
+            'toolkits/research/skills/research-workflow/templates/Book.md',
+            'toolkits/research/skills/research-workflow/templates/Research.md',
             'adapters/opencode/research/AGENTS.md',
+            'adapters/opencode/research/.opencode/commands/triage.md',
             'toolkits/research/assets/fonts/golos-text/GolosText[wght].ttf',
             'toolkits/research/assets/fonts/source-serif-4/OFL.txt',
         ):
@@ -76,14 +81,14 @@ class ReleaseTests(unittest.TestCase):
 
     def test_install_from_local_release_matches_repo_install(self):
         output, _ = self.package()
-        archive = output / 'research-v0.4.0.zip'
+        archive = output / 'research-v0.5.0.zip'
         root = resolve_source(str(archive), 'research', cache_dir=self.cache)
         self.assertTrue((root / 'release.json').is_file())
 
         code, _, err = run(install, 'research', self.target, False, root=root)
         self.assertEqual(code, 0, err)
         state = read_state(self.target)
-        self.assertEqual(state['toolkit']['version'], '0.4.0')
+        self.assertEqual(state['toolkit']['version'], '0.5.0')
         self.assertEqual(
             (self.target / 'AGENTS.md').read_bytes(),
             (REPO / 'adapters/opencode/research/AGENTS.md').read_bytes(),
@@ -101,7 +106,7 @@ class ReleaseTests(unittest.TestCase):
 
     def test_bootstrap_dry_run_uses_release_root(self):
         output, _ = self.package()
-        archive = output / 'research-v0.4.0.zip'
+        archive = output / 'research-v0.5.0.zip'
         root = resolve_source(str(archive), 'research', cache_dir=self.cache)
         run(install, 'research', self.target, False, root=root)
         code, out, err = run(
@@ -114,7 +119,7 @@ class ReleaseTests(unittest.TestCase):
 
     def test_resolve_rejects_bad_checksum_and_missing_archive(self):
         output, _ = self.package()
-        archive = output / 'research-v0.4.0.zip'
+        archive = output / 'research-v0.5.0.zip'
         with self.assertRaises(ReleaseError):
             resolve_source(str(archive), 'research', cache_dir=self.cache, sha256='0' * 64)
         with self.assertRaises(ReleaseError):
@@ -133,7 +138,7 @@ class ReleaseTests(unittest.TestCase):
 
     def test_tampered_cached_release_is_rejected(self):
         output, _ = self.package()
-        archive = output / 'research-v0.4.0.zip'
+        archive = output / 'research-v0.5.0.zip'
         root = resolve_source(str(archive), 'research', cache_dir=self.cache)
         manifest = root / 'toolkits/research/manifest.yaml'
         manifest.write_bytes(manifest.read_bytes() + b'\n# tampered\n')
