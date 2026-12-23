@@ -1,0 +1,2 @@
+# Vendored fonts and licenses are SHA-256 pinned in obsidian.yaml; preserve exact bytes.
+toolkits/research/assets/fonts/** -text
