@@ -1,0 +1,26 @@
+schemaVersion: "1"
+toolkit:
+  id: research
+  version: 0.1.0
+  name: Research Toolkit
+compatibility:
+  python: ">=3.10"
+components:
+  adapter: opencode
+workspace:
+  root: workspace
+  directories:
+    - Books
+    - Articles
+    - Research
+    - Attachments
+install:
+  managed:
+    - source: adapters/opencode/research/AGENTS.md
+      target: AGENTS.md
+    - source: adapters/opencode/research/.opencode/agents/researcher.md
+      target: .opencode/agents/researcher.md
+    - source: toolkits/research/skills/technical-research/SKILL.md
+      target: .agents/skills/technical-research/SKILL.md
+    - source: adapters/opencode/research/.opencode/commands/study.md
+      target: .opencode/commands/study.md
